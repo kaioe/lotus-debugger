@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lotus Debugger - Demo</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- 
+    ============================================================
+    LOTUS DEBUGGER STYLES (Compiled from lotus-debugger.scss)
+    In a real project, this would be imported via:
+    import './lotus-debugger.scss';
+    ============================================================
+    -->
+    <style>
+        :root {
+            --lotus-gray-50: #f9fafb;
+            --lotus-gray-100: #f3f4f6;
+            --lotus-gray-200: #e5e7eb;
+            --lotus-gray-300: #d1d5db;
+            --lotus-gray-400: #9ca3af;
+            --lotus-gray-500: #6b7280;
+            --lotus-gray-600: #4b5563;
+            --lotus-gray-700: #374151;
+            --lotus-gray-800: #1f2937;
+            --lotus-gray-850: #1a202c;
+            --lotus-gray-900: #111827;
+            --lotus-gray-950: #0d1117;
+            
+            --lotus-indigo: #6366f1;
+            --lotus-indigo-dark: #4f46e5;
+            --lotus-emerald: #10b981;
+            --lotus-rose: #f43f5e;
+            --lotus-amber: #f59e0b;
+            --lotus-cyan: #06b6d4;
+            
+            --lotus-success: #10b981;
+            --lotus-warning: #f59e0b;
+            --lotus-danger: #ef4444;
+        }
+        
+        * { box-sizing: border-box; }
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+        
+        /* Animations */
+        @keyframes lotus-fade-in {
+            from { opacity: 0; transform: translateY(10px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes lotus-pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        /* Scrollbar */
+        .lotus-scrollbar::-webkit-scrollbar { width: 6px; }
+        .lotus-scrollbar::-webkit-scrollbar-track { background: var(--lotus-gray-900); border-radius: 3px; }
+        .lotus-scrollbar::-webkit-scrollbar-thumb { background: var(--lotus-gray-700); border-radius: 3px; }
+        .lotus-scrollbar::-webkit-scrollbar-thumb:hover { background: var(--lotus-gray-600); }
+        
+        /* FAB Button */
+        .lotus-debugger-fab {
+            position: fixed;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.15), 0 10px 10px -5px rgba(0,0,0,0.04);
+            transition: transform 0.2s, box-shadow 0.2s;
+            background: linear-gradient(135deg, var(--lotus-indigo), var(--lotus-indigo-dark));
+            color: white;
+        }
+        .lotus-debugger-fab:hover { transform: scale(1.1); box-shadow: 0 25px 50px -12px rgba(0,0,0,0.35), 0 0 30px rgba(99,102,241,0.3); }
+        .lotus-debugger-fab--bottom-right { bottom: 24px; right: 24px; }
+        .lotus-debugger-fab--bottom-left { bottom: 24px; left: 24px; }
+        .lotus-debugger-fab--top-right { top: 24px; right: 24px; }
+        .lotus-debugger-fab--top-left { top: 24px; left: 24px; }
+        .lotus-debugger-fab--emerald { background: linear-gradient(135deg, var(--lotus-emerald), #059669); }
+        .lotus-debugger-fab--rose { background: linear-gradient(135deg, var(--lotus-rose), #e11d48); }
+        .lotus-debugger-fab--amber { background: linear-gradient(135deg, var(--lotus-amber), #d97706); }
+        .lotus-debugger-fab--cyan { background: linear-gradient(135deg, var(--lotus-cyan), #0891b2); }
+        .lotus-debugger-fab__icon { width: 28px; height: 28px; }
+        .lotus-debugger-fab__icon svg { width: 100%; height: 100%; }
+        .lotus-debugger-fab__badge {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 6px;
+            background: #ef4444;
+            color: white;
+            font-size: 11px;
+            font-weight: 700;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid var(--lotus-gray-900);
+            animation: lotus-pulse 2s ease-in-out infinite;
+        }
+        
+        /* Main Panel */
+        .lotus-debugger {
+            position: fixed;
+            width: 420px;
+            height: 620px;
+            background: var(--lotus-gray-900);
+            border-radius: 16px;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.35);
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--lotus-gray-700);
+            overflow: hidden;
+            animation: lotus-fade-in 0.3s ease;
+        }
+        .lotus-debugger--bottom-right { bottom: 24px; right: 24px; }
+        .lotus-debugger--bottom-left { bottom: 24px; left: 24px; }
+        .lotus-debugger--top-right { top: 24px; right: 24px; }
+        .lotus-debugger--top-left { top: 24px; left: 24px; }
+        
+        .lotus-debugger__header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px;
+            background: linear-gradient(to right, var(--lotus-gray-900), var(--lotus-gray-850));
+            border-bottom: 1px solid var(--lotus-gray-800);
+        }
+        .lotus-debugger__title-group { display: flex; align-items: center; gap: 12px; }
+        .lotus-debugger__logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--lotus-indigo), var(--lotus-indigo-dark));
+            color: white;
+        }
+        .lotus-debugger__logo svg { width: 24px; height: 24px; }
+        .lotus-debugger__title { color: white; font-size: 18px; font-weight: 700; margin: 0; }
+        .lotus-debugger__subtitle { color: var(--lotus-gray-500); font-size: 10px; margin: 2px 0 0 0; }
+        .lotus-debugger__header-actions { display: flex; align-items: center; gap: 4px; }
+        .lotus-debugger__header-btn {
+            width: 36px;
+            height: 36px;
+            border: none;
+            background: transparent;
+            color: var(--lotus-gray-400);
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s;
+        }
+        .lotus-debugger__header-btn svg { width: 18px; height: 18px; }
+        .lotus-debugger__header-btn:hover { background: var(--lotus-gray-800); color: white; }
+        .lotus-debugger__header-btn--close:hover { background: rgba(239,68,68,0.2); color: #ef4444; }
+        
+        /* Stats Bar */
+        .lotus-debugger__stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            padding: 12px;
+            background: var(--lotus-gray-850);
+            border-bottom: 1px solid var(--lotus-gray-800);
+        }
+        .lotus-debugger__stat {
+            background: var(--lotus-gray-800);
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+        }
+        .lotus-debugger__stat-label { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--lotus-gray-500); margin-bottom: 4px; }
+        .lotus-debugger__stat-value { display: block; font-size: 16px; font-weight: 700; }
+        .lotus-debugger__stat-value--local { color: #60a5fa; }
+        .lotus-debugger__stat-value--session { color: #f472b6; }
+        .lotus-debugger__stat-value--success { color: var(--lotus-success); }
+        .lotus-debugger__stat-value--warning { color: var(--lotus-warning); }
+        .lotus-debugger__stat-value--danger { color: var(--lotus-danger); }
+        .lotus-debugger__stat-size { display: block; font-size: 10px; color: var(--lotus-gray-600); margin-top: 2px; }
+        
+        /* Tabs */
+        .lotus-debugger__tabs { display: flex; border-bottom: 1px solid var(--lotus-gray-800); }
+        .lotus-debugger__tab {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 12px;
+            background: none;
+            border: none;
+            border-bottom: 2px solid transparent;
+            color: var(--lotus-gray-500);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .lotus-debugger__tab svg { width: 16px; height: 16px; }
+        .lotus-debugger__tab:hover { color: var(--lotus-gray-300); background: rgba(255,255,255,0.02); }
+        .lotus-debugger__tab--active { color: #818cf8; border-bottom-color: var(--lotus-indigo); background: rgba(255,255,255,0.03); }
+        
+        /* Content */
+        .lotus-debugger__content { flex: 1; overflow-y: auto; padding: 16px; }
+        .lotus-debugger__panel { height: 100%; }
+        .lotus-debugger__panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+        .lotus-debugger__panel-header h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--lotus-gray-500); font-weight: 700; margin: 0; }
+        .lotus-debugger__clear-btn { background: none; border: none; color: #ef4444; font-size: 12px; cursor: pointer; padding: 4px 8px; border-radius: 4px; transition: all 0.15s; }
+        .lotus-debugger__clear-btn:hover { background: rgba(239,68,68,0.1); text-decoration: underline; }
+        .lotus-debugger__items { display: flex; flex-direction: column; gap: 8px; }
+        .lotus-debugger__empty { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px 24px; color: var(--lotus-gray-600); text-align: center; }
+        .lotus-debugger__empty svg { width: 48px; height: 48px; margin-bottom: 12px; opacity: 0.5; }
+        .lotus-debugger__empty p { margin: 0; font-style: italic; }
+        .lotus-debugger__empty small { display: block; margin-top: 8px; font-size: 11px; color: var(--lotus-gray-700); }
+        
+        /* Memory Section */
+        .lotus-debugger__memory { background: linear-gradient(135deg, var(--lotus-gray-800), var(--lotus-gray-850)); border-radius: 8px; padding: 16px; border: 1px solid var(--lotus-gray-700); }
+        .lotus-debugger__memory-header { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+        .lotus-debugger__memory-header h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--lotus-gray-400); font-weight: 700; margin: 0; }
+        .lotus-debugger__memory-indicator { width: 8px; height: 8px; border-radius: 50%; animation: lotus-pulse 2s ease-in-out infinite; }
+        .lotus-debugger__memory-indicator--success { background: var(--lotus-success); }
+        .lotus-debugger__memory-indicator--warning { background: var(--lotus-warning); }
+        .lotus-debugger__memory-indicator--danger { background: var(--lotus-danger); }
+        .lotus-debugger__memory-bar-container { margin-bottom: 16px; }
+        .lotus-debugger__memory-bar-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--lotus-gray-400); margin-bottom: 6px; }
+        .lotus-debugger__memory-bar { height: 10px; background: var(--lotus-gray-700); border-radius: 5px; overflow: hidden; }
+        .lotus-debugger__memory-bar-fill { height: 100%; border-radius: 5px; transition: width 0.3s; }
+        .lotus-debugger__memory-bar-fill--success { background: linear-gradient(90deg, #059669, var(--lotus-success)); }
+        .lotus-debugger__memory-bar-fill--warning { background: linear-gradient(90deg, #d97706, var(--lotus-warning)); }
+        .lotus-debugger__memory-bar-fill--danger { background: linear-gradient(90deg, #dc2626, var(--lotus-danger)); }
+        .lotus-debugger__memory-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        .lotus-debugger__memory-card { background: var(--lotus-gray-900); border: 1px solid var(--lotus-gray-700); border-radius: 8px; padding: 12px; }
+        .lotus-debugger__memory-card-label { display: block; font-size: 10px; text-transform: uppercase; color: var(--lotus-gray-500); margin-bottom: 4px; }
+        .lotus-debugger__memory-card-value { font-size: 14px; font-weight: 600; font-family: 'SF Mono', Monaco, monospace; color: var(--lotus-gray-200); }
+        
+        /* Footer */
+        .lotus-debugger__footer { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: var(--lotus-gray-900); border-top: 1px solid var(--lotus-gray-800); font-size: 10px; color: var(--lotus-gray-600); }
+        .lotus-debugger__status { display: flex; align-items: center; gap: 6px; }
+        .lotus-debugger__status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--lotus-success); animation: lotus-pulse 2s ease-in-out infinite; }
+        
+        /* Storage Item */
+        .lotus-storage-item { background: var(--lotus-gray-800); border-radius: 8px; border: 1px solid var(--lotus-gray-700); overflow: hidden; transition: border-color 0.15s; }
+        .lotus-storage-item:hover { border-color: var(--lotus-gray-600); }
+        .lotus-storage-item__header { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--lotus-gray-850); cursor: pointer; user-select: none; }
+        .lotus-storage-item__header:hover { background: var(--lotus-gray-800); }
+        .lotus-storage-item__key-group { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+        .lotus-storage-item__expand { width: 16px; height: 16px; color: var(--lotus-gray-500); flex-shrink: 0; transition: transform 0.15s; }
+        .lotus-storage-item__expand svg { width: 100%; height: 100%; }
+        .lotus-storage-item__expand--open { transform: rotate(180deg); }
+        .lotus-storage-item__key { font-family: 'SF Mono', Monaco, monospace; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .lotus-storage-item--local .lotus-storage-item__key { color: #60a5fa; }
+        .lotus-storage-item--session .lotus-storage-item__key { color: #f472b6; }
+        .lotus-storage-item__badge { font-size: 9px; font-weight: 700; text-transform: uppercase; padding: 2px 6px; border-radius: 4px; flex-shrink: 0; }
+        .lotus-storage-item__badge--json { background: rgba(16,185,129,0.15); color: #34d399; }
+        .lotus-storage-item__badge--string { background: rgba(251,191,36,0.15); color: #fbbf24; }
+        .lotus-storage-item__size { font-size: 10px; color: var(--lotus-gray-500); background: var(--lotus-gray-900); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--lotus-gray-700); flex-shrink: 0; }
+        .lotus-storage-item__actions { display: flex; align-items: center; gap: 4px; margin-left: 8px; opacity: 0; transition: opacity 0.15s; }
+        .lotus-storage-item:hover .lotus-storage-item__actions { opacity: 1; }
+        .lotus-storage-item__btn { width: 28px; height: 28px; border: none; background: transparent; color: var(--lotus-gray-500); border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+        .lotus-storage-item__btn svg { width: 14px; height: 14px; }
+        .lotus-storage-item__btn:hover { background: var(--lotus-gray-700); color: #60a5fa; }
+        .lotus-storage-item__btn--delete:hover { background: rgba(239,68,68,0.15); color: #ef4444; }
+        .lotus-storage-item__content { padding: 12px; border-top: 1px solid var(--lotus-gray-700); max-height: 200px; overflow: auto; }
+        .lotus-storage-item__value { font-family: 'SF Mono', Monaco, monospace; font-size: 11px; line-height: 1.6; margin: 0; white-space: pre-wrap; word-break: break-all; color: #fbbf24; }
+        .lotus-storage-item__value--json { color: #34d399; }
+        
+        /* Widget */
+        .lotus-widget { background: linear-gradient(135deg, var(--lotus-gray-900), var(--lotus-gray-850)); border-radius: 16px; padding: 20px; border: 1px solid var(--lotus-gray-700); transition: border-color 0.2s; }
+        .lotus-widget:hover { border-color: var(--lotus-indigo); }
+        .lotus-widget__header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+        .lotus-widget__title-group { display: flex; align-items: center; gap: 12px; }
+        .lotus-widget__logo { width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--lotus-indigo), var(--lotus-indigo-dark)); color: white; }
+        .lotus-widget__logo svg { width: 24px; height: 24px; }
+        .lotus-widget__title { color: white; font-size: 16px; font-weight: 700; margin: 0; }
+        .lotus-widget__subtitle { color: var(--lotus-gray-400); font-size: 11px; margin: 2px 0 0 0; }
+        .lotus-widget__status { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--lotus-success); }
+        .lotus-widget__status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--lotus-success); animation: lotus-pulse 2s ease-in-out infinite; }
+        .lotus-widget__stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
+        .lotus-widget__stat { display: flex; align-items: flex-start; gap: 10px; background: rgba(0,0,0,0.2); padding: 12px; border-radius: 8px; border: 1px solid var(--lotus-gray-700); }
+        .lotus-widget__stat-icon { width: 32px; height: 32px; border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .lotus-widget__stat-icon svg { width: 18px; height: 18px; }
+        .lotus-widget__stat-icon--local { background: rgba(96,165,250,0.15); color: #60a5fa; }
+        .lotus-widget__stat-icon--session { background: rgba(244,114,182,0.15); color: #f472b6; }
+        .lotus-widget__stat-info { display: flex; flex-direction: column; min-width: 0; }
+        .lotus-widget__stat-label { font-size: 10px; color: var(--lotus-gray-400); margin-bottom: 2px; }
+        .lotus-widget__stat-value { font-size: 22px; font-weight: 700; color: white; line-height: 1; }
+        .lotus-widget__stat-size { font-size: 10px; color: var(--lotus-gray-500); margin-top: 4px; }
+        .lotus-widget__memory { margin-bottom: 16px; }
+        .lotus-widget__memory-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--lotus-gray-400); margin-bottom: 6px; }
+        .lotus-widget__memory-bar { height: 6px; background: var(--lotus-gray-700); border-radius: 3px; overflow: hidden; }
+        .lotus-widget__memory-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+        .lotus-widget__memory-fill--success { background: var(--lotus-success); }
+        .lotus-widget__memory-fill--warning { background: var(--lotus-warning); }
+        .lotus-widget__memory-fill--danger { background: var(--lotus-danger); }
+        .lotus-widget__button { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 16px; border: none; border-radius: 8px; background: var(--lotus-indigo); color: white; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+        .lotus-widget__button svg { width: 16px; height: 16px; }
+        .lotus-widget__button:hover { background: var(--lotus-indigo-dark); transform: translateY(-1px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }
+        
+        /* Compact Widget */
+        .lotus-widget-compact { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; background: var(--lotus-gray-800); border: 1px solid var(--lotus-gray-700); border-radius: 20px; color: white; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+        .lotus-widget-compact:hover { background: var(--lotus-indigo); border-color: var(--lotus-indigo); }
+        .lotus-widget-compact__icon { width: 18px; height: 18px; }
+        .lotus-widget-compact__icon svg { width: 100%; height: 100%; }
+        .lotus-widget-compact__count { background: rgba(255,255,255,0.2); padding: 2px 8px; border-radius: 10px; font-size: 11px; }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useCallback, useMemo } = React;
+
+        // ============================================================
+        // LOTUS DEBUGGER PLUGIN (from lotus-debugger.tsx)
+        // ============================================================
+
+        // --- Utility Functions ---
+        const tryParseJSON = (jsonString) => {
+            try {
+                const parsed = JSON.parse(jsonString);
+                if (parsed && typeof parsed === 'object') return parsed;
+            } catch (e) {}
+            return jsonString;
+        };
+
+        const formatBytes = (bytes, decimals = 2) => {
+            if (!+bytes) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return `${parseFloat((bytes / Math.pow(k, i)).toFixed(decimals))} ${sizes[i]}`;
+        };
+
+        const getStorageSize = (storage) => {
+            let size = 0;
+            for (let i = 0; i < storage.length; i++) {
+                const key = storage.key(i);
+                if (key) size += new Blob([key + (storage.getItem(key) || '')]).size;
+            }
+            return size;
+        };
+
+        // --- Icons ---
+        const Icons = {
+            Lotus: () => (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 2C12 2 8 6 8 10C8 12.5 9.5 14.5 12 16C14.5 14.5 16 12.5 16 10C16 6 12 2 12 2Z" />
+                    <path d="M12 16C12 16 6 14 4 18C4 18 8 20 12 20C16 20 20 18 20 18C18 14 12 16 12 16Z" />
+                    <path d="M12 16V22" />
+                    <path d="M5 10C3 8 2 6 3 4C5 5 6 7 6 9" />
+                    <path d="M19 10C21 8 22 6 21 4C19 5 18 7 18 9" />
+                </svg>
+            ),
+            Database: () => (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <ellipse cx="12" cy="5" rx="9" ry="3" />
+                    <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
+                    <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+                </svg>
+            ),
+            Memory: () => (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <rect x="4" y="4" width="16" height="16" rx="2" />
+                    <rect x="9" y="9" width="6" height="6" />
+                    <path d="M9 2v2" /><path d="M15 2v2" />
+                    <path d="M9 20v2" /><path d="M15 20v2" />
+                    <path d="M2 9h2" /><path d="M2 15h2" />
+                    <path d="M20 9h2" /><path d="M20 15h2" />
+                </svg>
+            ),
+            Refresh: () => (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M23 4v6h-6" /><path d="M1 20v-6h6" />
+                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+                </svg>
+            ),
+            Trash: () => (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <polyline points="3 6 5 6 21 6" />
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                </svg>
+            ),
+            Close: () => (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+            ),
+            Copy: () => (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <rect x="9" y="9" width="13" height="13" rx="2" />
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+            ),
+            Check: () => (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <polyline points="20 6 9 17 4 12" />
+                </svg>
+            ),
+            ChevronDown: () => (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <polyline points="6 9 12 15 18 9" />
+                </svg>
+            ),
+            External: () => (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                    <polyline points="15 3 21 3 21 9" />
+                    <line x1="10" y1="14" x2="21" y2="3" />
+                </svg>
+            ),
+        };
+
+        // --- Storage Item Component ---
+        const StorageItem = ({ itemKey, value, onDelete, type }) => {
+            const [copied, setCopied] = useState(false);
+            const [expanded, setExpanded] = useState(false);
+
+            const parsedValue = useMemo(() => tryParseJSON(value), [value]);
+            const isObject = typeof parsedValue === 'object' && parsedValue !== null;
+            const sizeBytes = useMemo(() => new Blob([value]).size, [value]);
+            const formattedValue = useMemo(() => (isObject ? JSON.stringify(parsedValue, null, 2) : value), [isObject, parsedValue, value]);
+
+            const handleCopy = async (e) => {
+                e.stopPropagation();
+                await navigator.clipboard.writeText(value);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1500);
+            };
+
+            const handleDelete = (e) => {
+                e.stopPropagation();
+                onDelete(itemKey);
+            };
+
+            return (
+                <div className={`lotus-storage-item lotus-storage-item--${type}`}>
+                    <div className="lotus-storage-item__header" onClick={() => setExpanded(!expanded)}>
+                        <div className="lotus-storage-item__key-group">
+                            <span className={`lotus-storage-item__expand ${expanded ? 'lotus-storage-item__expand--open' : ''}`}>
+                                <Icons.ChevronDown />
+                            </span>
+                            <span className="lotus-storage-item__key" title={itemKey}>{itemKey}</span>
+                            <span className={`lotus-storage-item__badge lotus-storage-item__badge--${isObject ? 'json' : 'string'}`}>
+                                {isObject ? 'JSON' : 'STR'}
+                            </span>
+                            <span className="lotus-storage-item__size">{formatBytes(sizeBytes)}</span>
+                        </div>
+                        <div className="lotus-storage-item__actions">
+                            <button onClick={handleCopy} className="lotus-storage-item__btn" title="Copy">
+                                {copied ? <Icons.Check /> : <Icons.Copy />}
+                            </button>
+                            <button onClick={handleDelete} className="lotus-storage-item__btn lotus-storage-item__btn--delete" title="Delete">
+                                <Icons.Trash />
+                            </button>
+                        </div>
+                    </div>
+                    {expanded && (
+                        <div className="lotus-storage-item__content lotus-scrollbar">
+                            <pre className={`lotus-storage-item__value ${isObject ? 'lotus-storage-item__value--json' : ''}`}>
+                                {formattedValue}
+                            </pre>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // --- Custom Hook: useStorageData ---
+        const useStorageData = (refreshInterval = 2000) => {
+            const [localStorageData, setLocalStorageData] = useState({});
+            const [sessionStorageData, setSessionStorageData] = useState({});
+            const [memoryInfo, setMemoryInfo] = useState(null);
+            const [lastUpdate, setLastUpdate] = useState(new Date());
+
+            const refresh = useCallback(() => {
+                const local = {};
+                for (let i = 0; i < localStorage.length; i++) {
+                    const key = localStorage.key(i);
+                    if (key) local[key] = localStorage.getItem(key) || '';
+                }
+                setLocalStorageData(local);
+
+                const session = {};
+                for (let i = 0; i < sessionStorage.length; i++) {
+                    const key = sessionStorage.key(i);
+                    if (key) session[key] = sessionStorage.getItem(key) || '';
+                }
+                setSessionStorageData(session);
+
+                if (performance && performance.memory) {
+                    setMemoryInfo({
+                        jsHeapSizeLimit: performance.memory.jsHeapSizeLimit,
+                        totalJSHeapSize: performance.memory.totalJSHeapSize,
+                        usedJSHeapSize: performance.memory.usedJSHeapSize,
+                    });
+                }
+                setLastUpdate(new Date());
+            }, []);
+
+            useEffect(() => {
+                refresh();
+                const handleStorageChange = () => refresh();
+                window.addEventListener('storage', handleStorageChange);
+                const interval = setInterval(refresh, refreshInterval);
+                return () => {
+                    window.removeEventListener('storage', handleStorageChange);
+                    clearInterval(interval);
+                };
+            }, [refresh, refreshInterval]);
+
+            const deleteItem = useCallback((type, key) => {
+                if (type === 'local') localStorage.removeItem(key);
+                else sessionStorage.removeItem(key);
+                refresh();
+            }, [refresh]);
+
+            const clearStorage = useCallback((type) => {
+                if (window.confirm(`Clear all ${type} storage?`)) {
+                    if (type === 'local') localStorage.clear();
+                    else sessionStorage.clear();
+                    refresh();
+                }
+            }, [refresh]);
+
+            const stats = useMemo(() => ({
+                localCount: Object.keys(localStorageData).length,
+                sessionCount: Object.keys(sessionStorageData).length,
+                localSize: getStorageSize(localStorage),
+                sessionSize: getStorageSize(sessionStorage),
+                memoryPercent: memoryInfo ? Math.round((memoryInfo.usedJSHeapSize / memoryInfo.jsHeapSizeLimit) * 100) : null,
+            }), [localStorageData, sessionStorageData, memoryInfo]);
+
+            return { localStorageData, sessionStorageData, memoryInfo, lastUpdate, stats, refresh, deleteItem, clearStorage };
+        };
+
+        // ============================================================
+        // MAIN COMPONENT: LotusDebugger
+        // ============================================================
+        const LotusDebugger = ({ position = 'bottom-right', theme = 'indigo', isOpen: controlledIsOpen, defaultOpen = false, zIndex = 9999, onClose, onOpen, refreshInterval = 2000, showFloatingButton = true }) => {
+            const [internalOpen, setInternalOpen] = useState(defaultOpen);
+            const [activeTab, setActiveTab] = useState('local');
+
+            const isOpen = controlledIsOpen !== undefined ? controlledIsOpen : internalOpen;
+
+            const { localStorageData, sessionStorageData, memoryInfo, lastUpdate, stats, refresh, deleteItem, clearStorage } = useStorageData(refreshInterval);
+
+            const handleOpen = () => { setInternalOpen(true); onOpen?.(); };
+            const handleClose = () => { setInternalOpen(false); onClose?.(); };
+
+            useEffect(() => { if (isOpen) refresh(); }, [isOpen, refresh]);
+
+            if (!isOpen && showFloatingButton) {
+                return (
+                    <button onClick={handleOpen} style={{ zIndex }} className={`lotus-debugger-fab lotus-debugger-fab--${position} lotus-debugger-fab--${theme}`} title="Open Lotus Debugger">
+                        <span className="lotus-debugger-fab__icon"><Icons.Lotus /></span>
+                        {stats.localCount + stats.sessionCount > 0 && (
+                            <span className="lotus-debugger-fab__badge">{stats.localCount + stats.sessionCount}</span>
+                        )}
+                    </button>
+                );
+            }
+
+            if (!isOpen) return null;
+
+            return (
+                <div style={{ zIndex }} className={`lotus-debugger lotus-debugger--${position}`}>
+                    <header className="lotus-debugger__header">
+                        <div className="lotus-debugger__title-group">
+                            <div className="lotus-debugger__logo"><Icons.Lotus /></div>
+                            <div>
+                                <h2 className="lotus-debugger__title">Lotus Debugger</h2>
+                                <p className="lotus-debugger__subtitle">Updated: {lastUpdate.toLocaleTimeString()}</p>
+                            </div>
+                        </div>
+                        <div className="lotus-debugger__header-actions">
+                            <button onClick={refresh} className="lotus-debugger__header-btn" title="Refresh"><Icons.Refresh /></button>
+                            <button onClick={handleClose} className="lotus-debugger__header-btn lotus-debugger__header-btn--close" title="Close"><Icons.Close /></button>
+                        </div>
+                    </header>
+
+                    <div className="lotus-debugger__stats">
+                        <div className="lotus-debugger__stat">
+                            <span className="lotus-debugger__stat-label">Local</span>
+                            <span className="lotus-debugger__stat-value lotus-debugger__stat-value--local">{stats.localCount}</span>
+                            <span className="lotus-debugger__stat-size">{formatBytes(stats.localSize)}</span>
+                        </div>
+                        <div className="lotus-debugger__stat">
+                            <span className="lotus-debugger__stat-label">Session</span>
+                            <span className="lotus-debugger__stat-value lotus-debugger__stat-value--session">{stats.sessionCount}</span>
+                            <span className="lotus-debugger__stat-size">{formatBytes(stats.sessionSize)}</span>
+                        </div>
+                        <div className="lotus-debugger__stat">
+                            <span className="lotus-debugger__stat-label">Heap</span>
+                            <span className={`lotus-debugger__stat-value ${stats.memoryPercent !== null ? (stats.memoryPercent > 80 ? 'lotus-debugger__stat-value--danger' : stats.memoryPercent > 50 ? 'lotus-debugger__stat-value--warning' : 'lotus-debugger__stat-value--success') : ''}`}>
+                                {stats.memoryPercent !== null ? `${stats.memoryPercent}%` : 'N/A'}
+                            </span>
+                            <span className="lotus-debugger__stat-size">{memoryInfo ? formatBytes(memoryInfo.usedJSHeapSize) : '--'}</span>
+                        </div>
+                    </div>
+
+                    <nav className="lotus-debugger__tabs">
+                        <button onClick={() => setActiveTab('local')} className={`lotus-debugger__tab ${activeTab === 'local' ? 'lotus-debugger__tab--active' : ''}`}><Icons.Database /><span>Local</span></button>
+                        <button onClick={() => setActiveTab('session')} className={`lotus-debugger__tab ${activeTab === 'session' ? 'lotus-debugger__tab--active' : ''}`}><Icons.Database /><span>Session</span></button>
+                        <button onClick={() => setActiveTab('memory')} className={`lotus-debugger__tab ${activeTab === 'memory' ? 'lotus-debugger__tab--active' : ''}`}><Icons.Memory /><span>Memory</span></button>
+                    </nav>
+
+                    <div className="lotus-debugger__content lotus-scrollbar">
+                        {activeTab === 'local' && (
+                            <div className="lotus-debugger__panel">
+                                <div className="lotus-debugger__panel-header">
+                                    <h3>LocalStorage ({stats.localCount} items)</h3>
+                                    {stats.localCount > 0 && <button onClick={() => clearStorage('local')} className="lotus-debugger__clear-btn">Clear All</button>}
+                                </div>
+                                {stats.localCount === 0 ? (
+                                    <div className="lotus-debugger__empty"><Icons.Database /><p>No LocalStorage data</p></div>
+                                ) : (
+                                    <div className="lotus-debugger__items">
+                                        {Object.entries(localStorageData).map(([key, value]) => (
+                                            <StorageItem key={key} itemKey={key} value={value} onDelete={(k) => deleteItem('local', k)} type="local" />
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {activeTab === 'session' && (
+                            <div className="lotus-debugger__panel">
+                                <div className="lotus-debugger__panel-header">
+                                    <h3>SessionStorage ({stats.sessionCount} items)</h3>
+                                    {stats.sessionCount > 0 && <button onClick={() => clearStorage('session')} className="lotus-debugger__clear-btn">Clear All</button>}
+                                </div>
+                                {stats.sessionCount === 0 ? (
+                                    <div className="lotus-debugger__empty"><Icons.Database /><p>No SessionStorage data</p></div>
+                                ) : (
+                                    <div className="lotus-debugger__items">
+                                        {Object.entries(sessionStorageData).map(([key, value]) => (
+                                            <StorageItem key={key} itemKey={key} value={value} onDelete={(k) => deleteItem('session', k)} type="session" />
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {activeTab === 'memory' && (
+                            <div className="lotus-debugger__panel">
+                                <div className="lotus-debugger__memory">
+                                    <div className="lotus-debugger__memory-header">
+                                        <span className={`lotus-debugger__memory-indicator ${stats.memoryPercent !== null ? (stats.memoryPercent > 80 ? 'lotus-debugger__memory-indicator--danger' : stats.memoryPercent > 50 ? 'lotus-debugger__memory-indicator--warning' : 'lotus-debugger__memory-indicator--success') : ''}`} />
+                                        <h3>JavaScript Heap Memory</h3>
+                                    </div>
+                                    {memoryInfo ? (
+                                        <>
+                                            <div className="lotus-debugger__memory-bar-container">
+                                                <div className="lotus-debugger__memory-bar-labels">
+                                                    <span>{formatBytes(memoryInfo.usedJSHeapSize)}</span>
+                                                    <span>{formatBytes(memoryInfo.jsHeapSizeLimit)}</span>
+                                                </div>
+                                                <div className="lotus-debugger__memory-bar">
+                                                    <div className={`lotus-debugger__memory-bar-fill ${stats.memoryPercent > 80 ? 'lotus-debugger__memory-bar-fill--danger' : stats.memoryPercent > 50 ? 'lotus-debugger__memory-bar-fill--warning' : 'lotus-debugger__memory-bar-fill--success'}`} style={{ width: `${stats.memoryPercent}%` }} />
+                                                </div>
+                                            </div>
+                                            <div className="lotus-debugger__memory-grid">
+                                                <div className="lotus-debugger__memory-card"><span className="lotus-debugger__memory-card-label">Used Heap</span><span className="lotus-debugger__memory-card-value">{formatBytes(memoryInfo.usedJSHeapSize)}</span></div>
+                                                <div className="lotus-debugger__memory-card"><span className="lotus-debugger__memory-card-label">Total Heap</span><span className="lotus-debugger__memory-card-value">{formatBytes(memoryInfo.totalJSHeapSize)}</span></div>
+                                                <div className="lotus-debugger__memory-card"><span className="lotus-debugger__memory-card-label">Heap Limit</span><span className="lotus-debugger__memory-card-value">{formatBytes(memoryInfo.jsHeapSizeLimit)}</span></div>
+                                                <div className="lotus-debugger__memory-card"><span className="lotus-debugger__memory-card-label">Usage</span><span className="lotus-debugger__memory-card-value">{stats.memoryPercent}%</span></div>
+                                            </div>
+                                        </>
+                                    ) : (
+                                        <div className="lotus-debugger__empty"><Icons.Memory /><p>Memory API not available</p><small>Use Chrome or Edge</small></div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    <footer className="lotus-debugger__footer">
+                        <span>Auto-refresh: {refreshInterval / 1000}s</span>
+                        <span className="lotus-debugger__status"><span className="lotus-debugger__status-dot" />Active</span>
+                    </footer>
+                </div>
+            );
+        };
+
+        // ============================================================
+        // WIDGET COMPONENT: LotusDebuggerWidget
+        // ============================================================
+        const LotusDebuggerWidget = ({ theme = 'indigo', onOpen, title = 'Storage Debugger', refreshInterval = 2000, compact = false }) => {
+            const { stats, memoryInfo } = useStorageData(refreshInterval);
+
+            if (compact) {
+                return (
+                    <button onClick={onOpen} className={`lotus-widget-compact lotus-widget-compact--${theme}`}>
+                        <span className="lotus-widget-compact__icon"><Icons.Lotus /></span>
+                        <span className="lotus-widget-compact__count">{stats.localCount + stats.sessionCount}</span>
+                    </button>
+                );
+            }
+
+            return (
+                <div className={`lotus-widget lotus-widget--${theme}`}>
+                    <div className="lotus-widget__header">
+                        <div className="lotus-widget__title-group">
+                            <div className="lotus-widget__logo"><Icons.Lotus /></div>
+                            <div>
+                                <h3 className="lotus-widget__title">{title}</h3>
+                                <p className="lotus-widget__subtitle">Monitor browser storage</p>
+                            </div>
+                        </div>
+                        <span className="lotus-widget__status"><span className="lotus-widget__status-dot" />Live</span>
+                    </div>
+
+                    <div className="lotus-widget__stats">
+                        <div className="lotus-widget__stat">
+                            <div className="lotus-widget__stat-icon lotus-widget__stat-icon--local"><Icons.Database /></div>
+                            <div className="lotus-widget__stat-info">
+                                <span className="lotus-widget__stat-label">LocalStorage</span>
+                                <span className="lotus-widget__stat-value">{stats.localCount}</span>
+                                <span className="lotus-widget__stat-size">{formatBytes(stats.localSize)}</span>
+                            </div>
+                        </div>
+                        <div className="lotus-widget__stat">
+                            <div className="lotus-widget__stat-icon lotus-widget__stat-icon--session"><Icons.Database /></div>
+                            <div className="lotus-widget__stat-info">
+                                <span className="lotus-widget__stat-label">SessionStorage</span>
+                                <span className="lotus-widget__stat-value">{stats.sessionCount}</span>
+                                <span className="lotus-widget__stat-size">{formatBytes(stats.sessionSize)}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {memoryInfo && stats.memoryPercent !== null && (
+                        <div className="lotus-widget__memory">
+                            <div className="lotus-widget__memory-label"><span>Memory</span><span>{stats.memoryPercent}%</span></div>
+                            <div className="lotus-widget__memory-bar">
+                                <div className={`lotus-widget__memory-fill ${stats.memoryPercent > 80 ? 'lotus-widget__memory-fill--danger' : stats.memoryPercent > 50 ? 'lotus-widget__memory-fill--warning' : 'lotus-widget__memory-fill--success'}`} style={{ width: `${stats.memoryPercent}%` }} />
+                            </div>
+                        </div>
+                    )}
+
+                    <button onClick={onOpen} className="lotus-widget__button"><Icons.External />Open Debugger</button>
+                </div>
+            );
+        };
+
+        // ============================================================
+        // DEMO APPLICATION
+        // ============================================================
+        
+        // Initialize demo data
+        const initDemoData = () => {
+            if (localStorage.length === 0) {
+                localStorage.setItem('user_profile', JSON.stringify({ id: 1, name: 'Jane Doe', email: 'jane@example.com', role: 'admin', avatar: 'https://i.pravatar.cc/150?img=1' }));
+                localStorage.setItem('app_settings', JSON.stringify({ theme: 'dark', language: 'en', notifications: { email: true, push: false }, sidebar: 'expanded' }));
+                localStorage.setItem('auth_token', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ');
+                localStorage.setItem('cart_items', JSON.stringify([{ id: 101, name: 'Widget Pro', qty: 2, price: 29.99 }, { id: 205, name: 'Gadget X', qty: 1, price: 49.99 }]));
+                localStorage.setItem('recent_searches', JSON.stringify(['react hooks', 'typescript generics', 'tailwind css']));
+            }
+            if (sessionStorage.length === 0) {
+                sessionStorage.setItem('session_id', 'sess_' + Math.random().toString(36).substring(2, 11));
+                sessionStorage.setItem('page_views', '1');
+                sessionStorage.setItem('current_route', '/dashboard');
+            }
+        };
+        initDemoData();
+
+        const DemoApp = () => {
+            const [debuggerOpen, setDebuggerOpen] = useState(false);
+
+            const addLocalData = () => {
+                const id = Date.now();
+                localStorage.setItem(`order_${id}`, JSON.stringify({ id, status: 'pending', items: Math.floor(Math.random() * 5) + 1, total: (Math.random() * 200).toFixed(2) }));
+            };
+
+            const addSessionData = () => {
+                const views = parseInt(sessionStorage.getItem('page_views') || '0') + 1;
+                sessionStorage.setItem('page_views', String(views));
+                sessionStorage.setItem('last_action', new Date().toISOString());
+            };
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+                    {/* Header */}
+                    <header className="bg-slate-800/50 backdrop-blur border-b border-slate-700">
+                        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center text-white">
+                                    <Icons.Lotus />
+                                </div>
+                                <div>
+                                    <h1 className="text-xl font-bold text-white">Lotus Debugger</h1>
+                                    <p className="text-xs text-slate-400">Browser Storage Inspector</p>
+                                </div>
+                            </div>
+                            <LotusDebuggerWidget compact theme="indigo" onOpen={() => setDebuggerOpen(true)} />
+                        </div>
+                    </header>
+
+                    {/* Main Content */}
+                    <main className="max-w-6xl mx-auto px-6 py-12">
+                        {/* Hero */}
+                        <div className="text-center mb-16">
+                            <h2 className="text-4xl font-bold text-white mb-4">
+                                Debug Browser Storage <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">Beautifully</span>
+                            </h2>
+                            <p className="text-slate-400 text-lg max-w-2xl mx-auto">
+                                A lightweight, elegant plugin for React & Next.js to inspect LocalStorage, SessionStorage, and memory usage in real-time.
+                            </p>
+                        </div>
+
+                        {/* Widget Demo */}
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-16">
+                            <div>
+                                <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                                    <span className="w-8 h-8 rounded-lg bg-indigo-600/20 flex items-center justify-center text-indigo-400">1</span>
+                                    Dashboard Widget
+                                </h3>
+                                <LotusDebuggerWidget theme="indigo" onOpen={() => setDebuggerOpen(true)} />
+                            </div>
+                            <div>
+                                <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                                    <span className="w-8 h-8 rounded-lg bg-emerald-600/20 flex items-center justify-center text-emerald-400">2</span>
+                                    Quick Actions
+                                </h3>
+                                <div className="bg-slate-800 rounded-2xl p-6 border border-slate-700">
+                                    <p className="text-slate-400 text-sm mb-4">
+                                        Click these buttons to add test data, then open the debugger to see changes in real-time.
+                                    </p>
+                                    <div className="flex flex-wrap gap-3">
+                                        <button onClick={addLocalData} className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium text-sm transition flex items-center gap-2">
+                                            <span>+</span> Add LocalStorage
+                                        </button>
+                                        <button onClick={addSessionData} className="px-4 py-2.5 bg-pink-600 hover:bg-pink-700 text-white rounded-lg font-medium text-sm transition flex items-center gap-2">
+                                            <span>+</span> Add SessionStorage
+                                        </button>
+                                        <button onClick={() => { localStorage.clear(); sessionStorage.clear(); initDemoData(); }} className="px-4 py-2.5 bg-slate-700 hover:bg-slate-600 text-white rounded-lg font-medium text-sm transition">
+                                            Reset Data
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Usage Code */}
+                        <div className="bg-slate-800 rounded-2xl p-6 border border-slate-700">
+                            <h3 className="text-lg font-semibold text-white mb-4">📦 Installation & Usage</h3>
+                            <div className="bg-slate-950 rounded-xl p-5 font-mono text-sm overflow-x-auto">
+                                <pre className="text-slate-300">
+<span className="text-slate-500">// 1. Copy lotus-debugger.tsx and lotus-debugger.scss to your project</span>
+{`
+`}<span className="text-slate-500">// 2. Import in your root layout or page</span>{`
+`}<span className="text-purple-400">import</span> <span className="text-white">{'{ LotusDebugger, LotusDebuggerWidget }'}</span> <span className="text-purple-400">from</span> <span className="text-emerald-400">'./lotus-debugger'</span>;
+{`
+`}<span className="text-slate-500">// 3. Add the floating debugger (appears in corner)</span>{`
+`}<span className="text-blue-400">{'<LotusDebugger'}</span>
+  <span className="text-amber-400">position</span>=<span className="text-emerald-400">"bottom-right"</span>
+  <span className="text-amber-400">theme</span>=<span className="text-emerald-400">"indigo"</span>
+<span className="text-blue-400">{'/>'}</span>
+{`
+`}<span className="text-slate-500">// 4. Or use controlled mode with a dashboard widget</span>{`
+`}<span className="text-purple-400">const</span> [open, setOpen] = <span className="text-amber-400">useState</span>(<span className="text-purple-400">false</span>);
+
+<span className="text-blue-400">{'<LotusDebuggerWidget'}</span> <span className="text-amber-400">onOpen</span>={'{() => setOpen(true)}'} <span className="text-blue-400">{'/>'}</span>
+<span className="text-blue-400">{'<LotusDebugger'}</span>
+  <span className="text-amber-400">isOpen</span>={'{open}'}
+  <span className="text-amber-400">onClose</span>={'{() => setOpen(false)}'}
+  <span className="text-amber-400">showFloatingButton</span>={'{false}'}
+<span className="text-blue-400">{'/>'}</span>
+                                </pre>
+                            </div>
+                        </div>
+                    </main>
+
+                    {/* Lotus Debugger - Can be opened by BOTH the widget AND the floating button */}
+                    <LotusDebugger
+                        position="bottom-right"
+                        theme="indigo"
+                        isOpen={debuggerOpen}
+                        onClose={() => setDebuggerOpen(false)}
+                        onOpen={() => setDebuggerOpen(true)}
+                        showFloatingButton={true}
+                    />
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<DemoApp />);
+    </script>
+</body>
+</html>
